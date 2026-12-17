@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo Ágora · Spaces (preguntas en carrusel)</title>
+<meta name="claude:search" content="Demo interactiva de Ágora, el asistente de consultas sobre protocolos de limpieza dentro de Spaces. Se pulsa una pregunta o se escribe una duda y el móvil muestra la respuesta, la fuente del protocolo y el documento original. Maqueta de app móvil sobre fondo verde azulado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..700&display=swap">
+<style>
+/* VOICE: clínico y tranquilo, como una app que se usa en mitad del turno.
+   IDEA: el propio móvil de la trabajadora, con Ágora funcionando de verdad.
+   PICTURE: el teléfono, grande y centrado; todo lo demás es marco.
+   COLOUR and TYPE: teal profundo de Spaces fuera; dentro, la app tal cual (blanco, azul claro, azul petróleo). Google Sans Flex.
+   LAYOUT: teléfono escalado a la altura disponible; leyenda a la izquierda solo si cabe. */
+:root{color-scheme:dark;--bg:#002E2C;--mint:#9FE3DF;--soft:#B4D8D5;--chip:#D6E8F4;--chipT:#1F3B4D;--blue:#0F6385;--ink:#1B1F23;--mut:#5C6670;--line:#E3E7EB}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:#F2FFFE;font:16px/1.5 'Google Sans Flex','Google Sans',Roboto,system-ui,sans-serif;overflow:hidden}
+.wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:16px;background:radial-gradient(800px 600px at 70% 20%,rgba(10,110,106,.45),transparent 70%)}
+.side{width:300px;display:flex;flex-direction:column;gap:18px}
+.side h1{font-size:38px;line-height:1.05;margin:0;font-weight:650;letter-spacing:-.02em;text-wrap:balance}
+.side p{margin:0;color:var(--soft);font-size:17px;font-weight:300}
+.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;color:#E4F6F5}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps b{flex:none;width:26px;height:26px;border-radius:13px;border:1px solid rgba(159,227,223,.5);color:var(--mint);display:grid;place-items:center;font-size:13px;font-weight:600}
+.reset{align-self:flex-start;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid rgba(159,227,223,.35);background:rgba(0,46,44,.5);color:#F2FFFE;font:500 15px inherit;font-family:inherit;cursor:pointer}
+.reset:hover{border-color:var(--mint)}
+.note{font-size:13px;color:#7FA9A6}
+@media(max-width:900px){.side{display:none}}
+/* teléfono */
+.phoneBox{flex:none;position:relative}
+.phone{position:absolute;left:0;top:0;width:400px;height:820px;transform-origin:0 0;border-radius:52px;background:#00403D;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(159,227,223,.18),0 0 60px rgba(2,177,170,.18)}
+.scr{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column}
+.sb{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;color:#111}
+.sb i{display:flex;gap:5px;align-items:center}
+.hd{flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:0 14px 0 16px;border-bottom:1px solid var(--line)}
+.hd .t{flex:1;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:18px;background:var(--chip);font-size:14px;font-weight:500;color:var(--chipT)}
+.ic{width:36px;height:36px;border:0;background:none;display:grid;place-items:center;color:#333;cursor:pointer;border-radius:18px}
+.ic:hover{background:#F1F4F6}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+.scr{overflow:clip}
+.body::-webkit-scrollbar{width:0}
+/* inicio */
+.home{padding:14px 18px 10px;text-align:center}
+.home h2{margin:4px 0 2px;font-size:30px;font-weight:650;letter-spacing:-.02em}
+.home .q{margin:0;color:#4A525A;font-size:17px}
+.warn{margin:14px 4px 12px;font-size:13px;font-weight:600;line-height:1.4}
+.topic{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:16px;background:var(--chip);font-size:14px;color:var(--chipT)}
+.box{margin-top:12px;border-radius:26px;background:#E6EBEF;padding:12px 12px 10px;text-align:left}
+.box input{width:100%;border:0;background:none;font:16px inherit;font-family:inherit;color:var(--ink);padding:6px 8px 10px;outline:none}
+.box .row{display:flex;align-items:center;gap:8px}
+.exh{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;border:1px solid #C4CBD1;font-size:13px;color:#3B444C;background:none}
+.send{margin-left:auto;width:40px;height:40px;border-radius:20px;border:0;background:#C9CFD4;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s}
+.send.on{background:var(--blue)}
+.cards{display:flex;gap:10px;margin:14px -18px 0;padding:2px 18px 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;scrollbar-width:none;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent 100%)}
+.cards::-webkit-scrollbar{display:none}
+.cards.drag{cursor:grabbing;scroll-snap-type:none}
+.card{flex:none;width:146px;scroll-snap-align:start;border:0;border-radius:20px;background:var(--chip);padding:12px 14px 14px;text-align:left;font:500 14px/1.3 inherit;font-family:inherit;color:#1D2A33;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:92px;transition:background .2s}
+.card:hover{background:#C8DEEE}
+.card svg{width:20px;height:20px}
+.cards+.box{margin-top:10px}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:#C4CED6;cursor:pointer;transition:width .3s,background .3s}
+.dots button.on{width:20px;background:var(--blue)}
+.cards+.dots+.box{margin-top:10px}
+.card svg{color:var(--blue)}
+.disc{margin:14px 6px 4px;font-size:12px;color:#59626B;line-height:1.45}
+.nav{flex:none;height:62px;border-top:1px solid var(--line);display:flex}
+.nav span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:#444}
+.nav span.on{color:var(--blue);font-weight:600}
+/* chat */
+.chat{padding:12px 16px 8px}
+.me{margin:6px 0 16px 46px;padding:12px 16px;border-radius:22px 22px 6px 22px;background:var(--blue);color:#fff;font-size:15px;line-height:1.4;animation:up .35s both}
+.bot{display:flex;gap:10px;animation:up .35s both}
+.av{flex:none;width:34px;height:34px;border-radius:17px;background:var(--chip);display:grid;place-items:center;color:var(--blue)}
+.ans{flex:1;font-size:15px;line-height:1.55;color:#22282D}
+.ans p{margin:4px 0 10px}
+.ans ol{margin:0 0 10px;padding-left:20px}
+.ans li{margin:2px 0}
+.cit{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--chip);color:var(--blue);font-size:11px;font-weight:700;vertical-align:1px;border:0;cursor:pointer;font-family:inherit}
+.think{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px;padding-top:6px}
+.dots i{display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:3px;background:var(--blue);animation:bl 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+.src{margin-top:4px;animation:up .4s both}
+.src h4{margin:0 0 8px;font-size:15px}
+.srcs{display:flex;flex-wrap:wrap;gap:8px}
+.sc{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px 4px 6px;border-radius:18px;border:1px solid #D5DBE0;background:#fff;font:500 13px inherit;font-family:inherit;color:#2A3238;cursor:pointer;text-align:left}
+.sc:hover{border-color:var(--blue)}
+.sc b{flex:none;width:22px;height:22px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:11px}
+.fb{display:flex;gap:8px;margin:12px 0 6px}
+.fb button{width:40px;height:40px;border-radius:20px;border:1px solid #D5DBE0;background:#fff;color:#444;display:grid;place-items:center;cursor:pointer}
+.fb button.on{background:var(--chip);border-color:var(--blue);color:var(--blue)}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.sug button{border:0;border-radius:16px;background:var(--chip);color:#1D2A33;padding:8px 12px;font:500 13px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.foot{flex:none;padding:8px 14px 10px;border-top:1px solid var(--line);background:#fff}
+.foot .box{margin-top:6px}
+.foot .disc{margin:8px 4px 0;text-align:center;font-size:11px}
+/* hoja de fuente */
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:#F7F9FB;border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:6;display:flex;flex-direction:column}
+.open .shade{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#C7CDD2;margin:10px auto 4px}
+.sh{display:flex;align-items:center;gap:10px;padding:8px 14px 12px 18px;border-bottom:1px solid var(--line)}
+.sh b{width:26px;height:26px;border-radius:13px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+.sh span{flex:1;font-weight:600;font-size:16px}
+.meta{padding:12px 18px 0;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.meta strong{color:#2A3238;font-size:13px}
+.frag{margin:10px 14px;padding:12px 14px;border-radius:12px;background:#EEF3F7;font-size:14px;line-height:1.55;color:#2A3238;overflow-y:auto}
+.frag p{margin:0 0 8px}
+mark{background:#FFE7A3;color:inherit;border-radius:3px;padding:0 2px}
+.orig{margin:4px 14px 16px;min-height:46px;border-radius:23px;border:0;background:var(--blue);color:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+/* documento */
+.doc{position:absolute;inset:0;background:#5E666D;z-index:8;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.docOn .doc{transform:none}
+.dh{flex:none;height:54px;background:#30363B;color:#fff;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:14px}
+.dh .ic{color:#fff}.dh .ic:hover{background:rgba(255,255,255,.1)}
+.dh span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg{margin:14px;background:#fff;color:#111;padding:18px 18px 26px;font:12.5px/1.55 Arial,Helvetica,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);overflow-y:auto}
+.ph{display:grid;grid-template-columns:1fr auto;border:1px solid #333;font-size:10px;margin-bottom:14px}
+.ph div{padding:5px 7px}.ph div+div{border-left:1px solid #333;text-align:right}
+.pg h5{margin:12px 0 6px;font-size:12.5px}
+.pg ul{margin:0;padding-left:18px}
+.pg p{margin:0 0 6px}
+/* inicio de Spaces y vista web */
+.sp{position:absolute;inset:34px 0 0;background:#F6F6F6;overflow-y:auto;padding:4px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.sp::-webkit-scrollbar{width:0}
+.spt{display:flex;justify-content:space-between;align-items:center;padding:4px 0 2px}
+.rb{display:flex;align-items:center;justify-content:center;gap:18px;height:46px;min-width:46px;border-radius:23px;background:#fff;padding:0 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.spc{background:#fff;border-radius:26px;padding:18px 16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
+.sph{display:flex;justify-content:space-between;align-items:center;font-size:21px;color:#111;margin-bottom:4px}
+.sph i{font-style:normal;font-weight:700;font-size:20px}
+.tb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border-radius:20px;background:#00B0A8;color:#fff;font:500 15px inherit;font-family:inherit;border:0}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pl{display:flex;align-items:center;gap:12px;height:60px;padding:0 18px;border-radius:30px;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);font:500 16px inherit;font-family:inherit;color:#111;cursor:pointer;text-align:left}
+.go{animation:pulse 2s infinite}
+.go:hover{background:#F0FAF9}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,176,168,.55)}70%{box-shadow:0 0 0 12px rgba(0,176,168,0)}100%{box-shadow:0 0 0 0 rgba(0,176,168,0)}}
+.com{display:flex;align-items:center;gap:8px}.com p{flex:1;text-align:center;margin:0;font-size:15px;color:#222}
+.ill{padding:10px}
+.web{position:absolute;inset:34px 0 0;background:#fff;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:3}
+.webOn .web{transform:none}
+.wb{flex:none;height:56px;background:#00A99D;color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px}
+.wb .ic:hover{background:rgba(255,255,255,.12)}
+.wt{flex:1;line-height:1.2;margin-left:6px}.wt b{display:block;font-weight:500;font-size:17px}.wt small{font-size:11.5px;opacity:.9}
+.app{position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
+/* historial (cajón) */
+.drawer{position:absolute;top:0;bottom:0;left:0;width:76%;background:#F7F9FB;border-radius:0 26px 26px 0;z-index:7;transform:translateX(-102%);transition:transform .32s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.15)}
+.drOn .drawer{transform:none}.drOn .shade,.pfOn .shade{opacity:1;pointer-events:auto}
+.drh{display:flex;align-items:center;gap:10px;padding:14px 10px 14px 16px;border-bottom:1px solid var(--line)}
+.drh span{flex:1;font-size:17px;font-weight:600}
+.newc{margin:18px 14px 8px;min-height:46px;border-radius:23px;border:0;background:var(--blue);color:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.hl{flex:1;overflow-y:auto;padding:4px 8px}
+.hl h6{margin:14px 12px 4px;font-size:13px;font-weight:600;color:#4A525A}
+.hi{width:100%;display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border:0;border-radius:12px;background:none;font:15px inherit;font-family:inherit;color:#22282D;cursor:pointer;text-align:left}
+.hi:hover{background:#E9EEF2}
+.hi span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi i{font-style:normal;color:#555;letter-spacing:1px}
+.me2{display:flex;align-items:center;gap:12px;padding:12px 12px 14px 14px;border-top:1px solid var(--line)}
+.avL{flex:none;width:44px;height:44px;border-radius:22px;background:#00698F;color:#fff;display:grid;place-items:center;font-weight:600;font-size:16px}
+.me2 div{flex:1;line-height:1.3}.me2 b{display:block;font-size:15px;font-weight:600}.me2 small{font-size:12px;color:var(--mut)}
+/* perfil */
+.prof{position:absolute;left:14px;right:14px;top:62px;bottom:72px;background:#fff;border-radius:26px;z-index:7;padding:18px 18px 20px;overflow-y:auto;opacity:0;transform:translateY(20px) scale(.98);pointer-events:none;transition:opacity .25s,transform .3s}
+.pfOn .prof{opacity:1;transform:none;pointer-events:auto}
+.prh{display:flex;align-items:center;justify-content:space-between}
+.prh h3{margin:0;font-size:19px;font-weight:600}
+.prh .ic{border:1.5px solid #7FB3C4}
+.avB{width:72px;height:72px;border-radius:36px;background:#00698F;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:600;margin:16px auto 8px}
+.pn{text-align:center;font-size:21px;font-weight:650;margin:0}.pe{text-align:center;color:#4A525A;font-size:14px;margin:4px 0 14px}
+.pc{border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;margin-top:12px}
+.pc h4{margin:0 0 10px;font-size:16px;font-weight:600}
+.pc label{display:block;font-size:12.5px;font-weight:500;color:#3B444C;margin:8px 0 5px}
+.pc .fld{border:1px solid #D5DBE0;border-radius:12px;padding:10px 12px;font-size:14.5px}
+.pref{display:flex;align-items:center;gap:10px}.pref div{flex:1}.pref b{display:block;font-weight:500;font-size:15px}.pref small{color:#4A525A;font-size:12.5px}
+.pref span{border:1px solid #D5DBE0;border-radius:12px;padding:8px 12px;font-size:14px}
+.nav span{cursor:pointer}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side">
+    <h1>Ágora, el asistente de los protocolos</h1>
+    <p>Pruébalo como lo haría una limpiadora en mitad del turno.</p>
+    <ol class="steps">
+      <li><b>1</b><span>Desde el inicio de Spaces, pulsa el botón «Ágora».</span></li>
+      <li><b>2</b><span>Las preguntas tipo pasan solas; también puedes deslizarlas. Pulsa una o escribe tu duda.</span></li>
+      <li><b>3</b><span>Lee la respuesta, sacada del protocolo.</span></li>
+      <li><b>4</b><span>Toca la fuente para ver de dónde sale y abre el documento original.</span></li>
+    </ol>
+    <button class="reset" id="reset">Volver a empezar</button>
+    <span class="note">Demo con los protocolos reales de Normas generales de limpieza y Limpieza del Bloque A.</span>
+  </div>
+  <div class="phoneBox" id="box">
+    <div class="phone" id="phone">
+      <div class="scr" id="scr">
+        <div class="sb"><span>9:41</span><i><svg width="16" height="12" viewBox="0 0 16 12" fill="#111"><path d="M1 9h2v3H1zM5 6h2v6H5zM9 3h2v9H9zM13 0h2v12h-2z"/></svg><svg width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="#111"><rect x=".5" y=".5" width="18" height="11" rx="3"/><rect x="2" y="2" width="13" height="8" rx="1.5" fill="#111"/><path d="M20 4v4" stroke-width="2"/></svg></i></div>
+        <div class="sp" id="sp">
+          <div class="spt"><span class="rb"><svg width="22" height="22" viewBox="0 0 24 24" fill="#00A99D"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6z"/></svg></span><span class="rb two"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00A99D" stroke-width="2.2"><path d="M4 4h3v3H4zM10 4h3v3h-3zM4 10h3v3H4zM10 10h3M16 4h4M4 16h3v4M10 16h3v4"/><path d="m14 20 7-7-2-2-7 7v2z" fill="#00A99D" stroke="none"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00A99D" stroke-width="2.2" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg></span></div>
+          <div class="spc"><div class="sph">Mis tareas<i>⋮</i></div><span class="tb">Mi trabajo</span><div class="two2"><span class="tb">Crear</span><span class="tb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h2v2H9zM13 13h2v2h-2z"/></svg>QR</span></div></div>
+          <div class="pills"><button class="pl go" id="goAg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00A99D" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4c4.7 0 8 3 8 7s-3.3 7-8 7c-1 0-2-.1-2.9-.4L5 19l1-3.6C4.7 14.2 4 12.7 4 11c0-4 3.3-7 8-7z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6" stroke-linecap="round"/></svg>Ágora</button></div>
+          <div class="spc"><div class="sph">Comunicados<i>⋮</i></div><div class="com"><p>No hay contenido para mostrar.</p><svg width="92" height="84" viewBox="0 0 92 84"><circle cx="80" cy="8" r="7" fill="#FFD600"/><ellipse cx="44" cy="40" rx="34" ry="30" fill="#F1F1F1" stroke="#D9D9D9" stroke-width="2"/><ellipse cx="44" cy="38" rx="25" ry="20" fill="#9A9A9A"/><path d="M28 34h28M32 40h22" stroke="#FFD600" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="68" r="7" fill="#EEE" stroke="#CCC"/><circle cx="62" cy="68" r="7" fill="#EEE" stroke="#CCC"/><path d="M6 78q4-3 8 0M40 80q4-3 8 0M76 78q4-3 8 0" stroke="#29A8E0" stroke-width="2" fill="none"/></svg></div></div>
+          <div class="spc ill"><svg viewBox="0 0 300 220" width="100%"><circle cx="140" cy="130" r="120" fill="none" stroke="#5AA6FF" stroke-width="12"/><circle cx="236" cy="52" r="34" fill="#fff" stroke="#5AA6FF" stroke-width="14" stroke-dasharray="14 7"/><circle cx="236" cy="52" r="14" fill="none" stroke="#5AA6FF" stroke-width="10"/><circle cx="110" cy="96" r="30" fill="none" stroke="#5AA6FF" stroke-width="11"/><path d="M76 84h68" stroke="#5AA6FF" stroke-width="10" stroke-linecap="round"/><rect x="146" y="110" width="80" height="100" rx="8" fill="#fff" stroke="#5AA6FF" stroke-width="10"/><path d="M164 140h44M164 158h44M164 176h44" stroke="#5AA6FF" stroke-width="9" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="web" id="web">
+        <div class="wb"><button class="ic" id="wbk" aria-label="Volver a Spaces"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><div class="wt"><b>Consultas</b><small>query-pre.radmas.com</small></div><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div>
+        <div class="app">
+        <div class="hd" id="hd"></div>
+        <div class="body" id="body"></div>
+        <div id="foot"></div>
+        <div class="nav" id="nav"><span class="on" data-nav="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>Inicio</span><span data-nav="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 8v4l3 2"/></svg>Historial</span><span data-nav="prof"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6"/></svg>Perfil</span></div>
+        <div class="shade" id="shade"></div>
+        <div class="sheet" id="sheet"></div>
+        <div class="doc" id="doc"></div>
+        <div class="drawer" id="drawer"></div>
+        <div class="prof" id="prof"></div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const LOGO='<svg width="30" height="30" viewBox="190 68 315 315" aria-hidden="true"><defs><linearGradient id="la" gradientUnits="userSpaceOnUse" x1="250" y1="192" x2="250" y2="372"><stop offset="0" stop-color="#00A99D"/><stop offset="1" stop-color="#7CC8C0"/></linearGradient><linearGradient id="lb" gradientUnits="userSpaceOnUse" x1="450" y1="135" x2="450" y2="372"><stop offset="0" stop-color="#86CFC7"/><stop offset="1" stop-color="#00A99D"/></linearGradient></defs><polygon points="400,78 200,192 200,372 298,316 298,256 400,192" fill="url(#la)"/><polygon points="400,78 497,135 497,372 400,314" fill="url(#lb)"/><polygon points="347,312 255,374 440,374" fill="#E43D55"/></svg>';
+const I={
+ globe:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>',
+ bubble:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4c4.7 0 8 3 8 7s-3.3 7-8 7c-1 0-2-.1-2.9-.4L5 19l1-3.6C4.7 14.2 4 12.7 4 11c0-4 3.3-7 8-7z"/></svg>',
+ search:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11l2 2 4-4"/></svg>',
+ info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B444C" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>',
+ up:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+ back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+ share:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
+ x:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ bot:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12v1M15 12v1M9.5 16h5" stroke-linecap="round"/></svg>',
+ copy:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+ tu:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 10v10H4V10zM7 10l4-7c1.5 0 2.5 1 2.2 2.6L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 6.8A2 2 0 0 1 17.8 20H7"/></svg>',
+ td:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M17 14V4h3v10zM17 14l-4 7c-1.5 0-2.5-1-2.2-2.6l.6-3.4H5a2 2 0 0 1-2-2.3l1.2-6.8A2 2 0 0 1 6.2 4H17"/></svg>',
+ menu:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+ gear:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.6 2.3 2.7-.7.7 2.7 2.6 1-1 2.6 1.6 2.3-2.3 1.6.1 2.8-2.8.1-1.4 2.4-2.4-1.3-2.5 1.2-1.3-2.5-2.8-.2.2-2.8L3.4 12l1.7-2.2-.9-2.7 2.7-.8.8-2.7 2.7.8z"/></svg>',
+ plus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ msg:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+ c1:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>',
+ c2:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ c3:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>',
+ c4:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="m9 14 2 2 4-4"/></svg>'
+};
+const P3='SPS24.1 GM1 P3 · Normas Generales de Limpieza', P7='SPS24.1 GM1 P7 IT1 · Normas de Limpieza Bloque A';
+const S={
+ p7_22:{t:'2.2 NORMAS DE LIMPIEZA',d:P7,code:'SPS24.1/GM1/P7/IT1',page:'Apartado 2.2',
+  f:['<b>Limpieza entre intervención:</b> Asegura la correcta limpieza y desinfección entre intervenciones. <mark>Se procederá con las puertas cerradas con el fin de mantener la presión positiva en el interior del quirófano.</mark>','• Limpieza y desinfección de lavamanos en la antesala de quirófano, con bayeta amarilla o azul según protocolo.','• <mark>Sacar la basura. Limpieza de los cubos de basura. Reponer las bolsas.</mark>','• Si en el suelo hay charcos de líquido, utilizar empapadores absorbentes para su recogida.','• Retirar del suelo restos, papeles, etc, con la fregona, o sistema determinado.','• Limpiar las superficies (Mesa Intervención, mesas auxiliares,..) con paños desechables o bayetas humedecidos en agua con desinfectante.','• Limpieza de superficies verticales (paredes), únicamente cuando existan salpicaduras de sangre, y excepcionalmente, en los quirófanos de alto riesgo.','• Limpieza del suelo con el producto desinfectante recomendado.','• Desechar el agua del cubo e higienizar fregona y cubo (si se trata de sistema doble cubo).','La limpieza entre intervenciones en el quirófano ha de ser la misma independientemente de la condición infecciosa o no del paciente, salvo que el responsable del área, servicio de Medicina Preventiva o Comité de referencia indique lo contrario.','<mark>Es recomendable cerrar las puertas y dejar reposar 10 minutos el quirófano antes de realizar la limpieza</mark> para dejar reposar los microorganismos que puedan estar suspendidos en el aire.']},
+ p7_23:{t:'2.3 RECOMENDACIONES',d:P7,code:'SPS24.1/GM1/P7/IT1',page:'Página 7',
+  f:['• El personal que realiza la limpieza de estas zonas, debe estar debidamente entrenado y debe evitarse su rotación.','• <mark>En esta zona se debe entrar con la vestimenta adecuada: Pijama limpio, gorro, mascarilla, calzas, etc. Se prohíbe uso de joyas en el bloque quirúrgico.</mark>','• Todos los materiales utilizados se limpiarán y desinfectarán antes de guardarse.','• El Carro y los útiles de limpieza han de guardarse dentro de esas zonas y no deben sacarse ni llevarse a otros lugares del Hospital para evitar la contaminación cruzada.','• Se respetará el circuito de limpio/sucio.','• Los carros de limpio y sucio en área quirúrgica estarán diferenciados e identificados. <mark>La limpieza de los quirófanos se realiza con el carro situado en la zona de sucio.</mark>']},
+ p7_tipos:{t:'2.2 NORMAS DE LIMPIEZA',d:P7,code:'SPS24.1/GM1/P7/IT1',page:'Apartado 2.2',
+  f:['<mark>Existen 4 tipos de limpieza:</mark>','<b>Limpieza de apertura:</b> <mark>Evita que las partículas de polvo contaminen el campo quirúrgico. Consiste en una limpieza de superficies, haciendo hincapié en la lámpara de quirófano.</mark> La limpieza se iniciará con el tiempo suficiente para que al inicio de la programación todas las superficies estén secas.','<b>Limpieza entre intervención:</b> <mark>Asegura la correcta limpieza y desinfección entre intervenciones.</mark> Se procederá con las puertas cerradas con el fin de mantener la presión positiva en el interior del quirófano.','<b>Limpieza de cierre o exhaustiva:</b> <mark>Al final de la jornada se realizará limpieza del lavamanos, del suelo, superficies horizontales, lámpara y mobiliario de quirófano y superficies verticales (paredes), con sus rejillas.</mark> O por petición/solicitud del personal sanitario en un momento determinado.','<b>Limpieza general:</b> <mark>Es la más exhaustiva</mark> e incluye: limpieza y desinfección del lavamanos; techos (con sus rejillas); todo el mobiliario, placas de enchufe, paredes (con sus rejillas), puertas; limpieza de suelo de la sala de intervención; fregado de paredes anexas a la sala de intervención y de la zona de lavamanos.','<mark>Limpieza general: Se establece para los Quirófanos una periodicidad al menos, con carácter mensual.</mark>']},
+ p3_41b:{t:'4.1 TÉCNICAS GENERALES DE LIMPIEZA',d:P3,code:'SPS24.1/GM1/P3',page:'Apartado 4.1',
+  f:['• <mark>Las bayetas empleadas seguirán el código de colores establecido.</mark>','• <mark>Las bayetas de limpieza deben ser específicos para la limpieza de cuartos de baño y W.C.</mark>','• <mark>La limpieza del polvo en superficies siempre se realizará con bayeta húmeda</mark> y para la limpieza de pavimentos, mopas humedecidas en el grado necesario para una correcta limpieza.']},
+ p7_fiv:{t:'Limpieza de FIV',d:P7,code:'SPS24.1/GM1/P7/IT1',page:'Apartado 2.2',
+  f:['La limpieza del área de FIV se realiza a demanda de la Bióloga, responsable del laboratorio y/o responsable de URA y bajo su supervisión.','El producto a utilizar debe estar libre de COVs. <mark>Como recomendación: el Producto específico Taski Sprint H100 (Diversey) con una concentración del 2% en las limpiezas diarias, y un 5% en las limpiezas semanales, mensuales y semestrales.</mark>']},
+ p3_41:{t:'4.1 TÉCNICAS GENERALES DE LIMPIEZA',d:P3,code:'SPS24.1/GM1/P3',page:'Apartado 4.1',
+  f:['• El barrido y la limpieza en general dentro del Hospital siempre se realizará en estado húmedo.','• <mark>Al agua empleada para la limpieza, se le deberá añadir siempre producto: detergente /desinfectante.</mark>','• <mark>Las bolsas de basura deberán cerrarse antes de ser manipuladas, sin apretar sobre ellas y nunca arrastrarse por el suelo. Además, se deben recoger asegurando que no superan el 75% de su capacidad.</mark>','• <mark>La limpieza se realizará siempre de la zona limpia con dirección a la zona sucia, de dentro hacia afuera, y, en lo que a superficies verticales se refiere de arriba hacia abajo.</mark>','• <mark>Referente al empleo de detergentes y desinfectantes, deberá tenerse en cuenta la concentración del producto en función de la criticidad de la zona a limpiar, y las dosis correctas del mismo siendo preferible la utilización de dosificadores automáticos de manera que no se manipulen las diluciones. Estas concentraciones y dosificaciones siempre serán de acuerdo a las fichas técnicas del fabricante.</mark>','• <mark>El recorrido de residuos y ropa sucia por el hospital debe ser el más corto posible, diferenciando perfectamente los circuitos de sucio/limpio.</mark>']},
+ p3_42:{t:'4.2 DIRECTRICES GENERALES',d:P3,code:'SPS24.1/GM1/P3',page:'Apartado 4.2',
+  f:['En cualquier sector la limpieza debe efectuarse con un orden:','• <mark>Iniciarla desde las zonas menos sucias, progresando a las más sucias.</mark>','• <mark>Iniciarla desde zonas más altas progresando a las más bajas.</mark>','• Las superficies más altas deben limpiarse con un elemento telescópico o especial impregnado con un agente de limpieza evitando dispersar el polvo (excepto en caso de plumero recubierto, puesto que este sistema atrapa directamente el polvo).']}
+};
+const A={
+ quirofano:{q:'¿Cómo se limpia el quirófano entre intervenciones?',src:['p7_22','p7_23'],
+  h:'<p>La limpieza entre intervenciones se hace <b>con las puertas cerradas</b>, para mantener la presión positiva del quirófano. Se recomienda <b>dejar reposar el quirófano 10 minutos</b> antes de empezar [1].</p><p>Los pasos son:</p><ol><li>Limpiar y desinfectar el lavamanos de la antesala.</li><li>Sacar la basura, limpiar los cubos y reponer las bolsas.</li><li>Recoger los charcos con empapadores absorbentes.</li><li>Retirar del suelo restos y papeles.</li><li>Limpiar la mesa de intervención y las auxiliares con paños humedecidos en agua con desinfectante.</li><li>Paredes, solo si hay salpicaduras de sangre.</li><li>Fregar el suelo con el desinfectante recomendado.</li><li>Desechar el agua y limpiar la fregona y el cubo.</li></ol><p>La limpieza es <b>la misma aunque el paciente tenga una infección</b>, salvo que Medicina Preventiva indique otra cosa [1]. Se hace con el <b>carro situado en la zona de sucio</b> [2].</p>'},
+ ropa:{q:'¿Qué ropa llevo en el bloque quirúrgico?',src:['p7_23'],
+  h:'<p>Para entrar en el bloque quirúrgico tienes que llevar la vestimenta adecuada: <b>pijama limpio, gorro, mascarilla y calzas</b> [1].</p><p>Además, <b>está prohibido el uso de joyas</b> en el bloque quirúrgico [1].</p>'},
+ producto:{q:'¿Cuánto producto echo en el agua?',src:['p3_41','p7_fiv'],
+  h:'<p>Al agua de limpieza <b>siempre hay que añadir producto</b>: detergente o desinfectante [1].</p><p>La cantidad <b>depende de la zona</b>: se ajusta a lo crítica que sea, y siempre según la <b>ficha técnica del fabricante</b>. Lo recomendable es usar <b>dosificadores automáticos</b>, para no preparar la mezcla a mano [1].</p><p>Por ejemplo, en FIV se recomienda Taski Sprint H100 al <b>2 %</b> en la limpieza diaria y al <b>5 %</b> en las semanales, mensuales y semestrales [2].</p>'},
+ bolsas:{q:'¿Cómo saco las bolsas de basura?',src:['p3_41','p7_22'],
+  h:'<p><b>Cierra las bolsas antes de manipularlas</b>, sin apretar sobre ellas, y <b>nunca las arrastres por el suelo</b> [1].</p><p>Recógelas antes de que pasen del <b>75 % de su capacidad</b> [1].</p><p>El recorrido de los residuos por el hospital debe ser <b>el más corto posible</b>, sin mezclar el circuito de sucio con el de limpio [1].</p><p>En el quirófano, entre intervenciones: saca la basura, limpia los cubos y repón las bolsas [2].</p>'},
+ joyas:{q:'¿Puedo entrar al quirófano con los pendientes puestos?',src:['p7_23'],
+  h:'<p>Según la normativa del bloque quirúrgico, <b>está prohibido el uso de joyas</b> en esta zona, dentro de las recomendaciones de vestimenta para el personal que accede a ella [1].</p><p>Además, hay que entrar con pijama limpio, gorro, mascarilla y calzas [1].</p>'},
+ orden:{q:'¿En qué orden tengo que limpiar?',src:['p3_41','p3_42'],
+  h:'<p>Empieza siempre <b>por la zona limpia y termina en la sucia</b>, y <b>de dentro hacia fuera</b> [1].</p><p>En paredes y superficies verticales, <b>de arriba hacia abajo</b> [1].</p><p>Las zonas altas se limpian con un alargador telescópico con producto, para no levantar polvo [2].</p>'}
+};
+A.bayeta={q:'Que bayeta usar en quirófano',src:['p7_22','p3_41b'],
+  h:'<p>En el quirófano, para el <b>lavamanos de la antesala</b> se usa <b>bayeta amarilla o azul</b>, según protocolo [1].</p><p>Para la mesa de intervención y las mesas auxiliares, <b>paños desechables o bayetas humedecidos en agua con desinfectante</b> [1].</p><p>En general, las bayetas siguen siempre el <b>código de colores establecido</b>, y el polvo se limpia siempre con bayeta húmeda [2].</p>'};
+A.tipos={q:'que tipos de limpieza hay?',src:['p7_tipos'],
+  h:'<p>En el bloque quirúrgico hay <b>4 tipos de limpieza</b> [1]:</p><ol><li><b>Apertura:</b> antes de empezar, superficies y sobre todo la lámpara, para que no caiga polvo en el campo quirúrgico.</li><li><b>Entre intervenciones:</b> limpieza y desinfección entre una operación y la siguiente.</li><li><b>Cierre o exhaustiva:</b> al final de la jornada: lavamanos, suelo, superficies, lámpara, mobiliario y paredes con sus rejillas.</li><li><b>General:</b> la más completa, con techos, paredes, puertas y todo el mobiliario. Se hace <b>al menos una vez al mes</b>.</li></ol>'};
+A.termina={q:'Acaba de terminar una operación, ¿qué limpieza hago?',src:['p7_22','p7_23'],h:A.quirofano.h};
+const CARDS=[['quirofano','c1'],['ropa','c2'],['producto','c3'],['bolsas','c4']];
+const HIST=[['Hoy',['ropa']],['Esta semana',['bayeta','quirofanoJ','joyas','termina','tipos']]];
+A.quirofanoJ={q:'Puedo entrar al quirófano con los pendientes puestos?',src:A.joyas.src,h:A.joyas.h};
+A.joyas.q='Puedo entrar con pendientes al quirófano?';
+const USER={n:'Laura León',i:'LL',e:'laura.recio@radmas.com'};
+const RULES=[['bayeta',/(bayeta|pa[nñ]o)/],['tipos',/(tipos? de limpieza|qu[eé] limpiezas)/],['joyas',/(pendient|joya|anillo|reloj|pulser|collar)/],['ropa',/(ropa|vest|uniform|pijama|gorro|calza|mascarill)/],['bolsas',/(bolsa|basura|residu)/],['producto',/(product|dosis|cantidad|diluc|concentr|desinfectante|detergente)/],['orden',/(orden|empiez|primero|arriba|abajo)/],['quirofano',/(quir[oó]fano|intervenci|operaci)/]];
+const $=id=>document.getElementById(id);
+const scr=$('scr'),body=$('body'),hd=$('hd'),foot=$('foot'),nav=$('nav'),sheet=$('sheet'),docEl=$('doc');
+let busy=false,timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const inputBox=(ph)=>`<div class="box"><input id="q" placeholder="${ph}" aria-label="Escribe tu consulta" autocomplete="off"><div class="row"><span class="exh">${I.search}Búsqueda exhaustiva</span>${I.info}<button class="send" id="send" aria-label="Enviar">${I.up}</button></div></div>`;
+function home(){
+  timers.forEach(clearTimeout);timers=[];busy=false;closeAll();
+  hd.innerHTML=`${LOGO}<span class="t">Consultas Spaces</span><span class="pill">${I.globe}ES</span>`;
+  body.innerHTML=`<div class="home"><h2>Hola, Laura</h2><p class="q">¿En qué podemos ayudarte hoy?</p><p class="warn">Soy un asistente informativo. Por favor, no incluyas datos personales ni contraseñas en tus consultas.</p><span class="topic">${I.bubble}Spaces</span><div class="cards" id="cards">${CARDS.map(([k,i])=>`<button class="card" data-k="${k}">${I[i]}${A[k].q}</button>`).join('')}</div><div class="dots" id="dots" aria-hidden="true"></div>${inputBox('Escribe tu consulta...')}<p class="disc">Las respuestas son generadas por IA y pueden contener errores. Ante cualquier duda, consulta con tu supervisora.</p></div>`;
+  foot.innerHTML='';nav.style.display='flex';bindInput();dragScroll($('cards'));autoCarousel($('cards'),$('dots'));
+}
+let carTimer=null;
+function autoCarousel(el,dots){
+  clearInterval(carTimer);if(!el)return;
+  const step=()=>el.querySelector('.card').offsetWidth+10;
+  const maxS=()=>el.scrollWidth-el.clientWidth;
+  const n=Math.ceil(maxS()/step()-.05)+1;
+  dots.innerHTML=Array.from({length:n},(_,i)=>`<button data-i="${i}" tabindex="-1"></button>`).join('');
+  const paint=()=>{const i=el.scrollLeft>=maxS()-2?n-1:Math.round(el.scrollLeft/step());dots.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
+  el.addEventListener('scroll',paint,{passive:true});paint();
+  let hold=0,hover=false;
+  const pause=()=>{hold=Date.now()+8000};
+  ['pointerdown','touchstart','wheel','focusin'].forEach(t=>el.addEventListener(t,pause,{passive:true}));
+  el.addEventListener('mouseenter',()=>{hover=true});el.addEventListener('mouseleave',()=>{hover=false;pause()});
+  dots.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pause();el.scrollTo({left:Math.min(+b.dataset.i*step(),maxS()),behavior:'smooth'})});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  carTimer=setInterval(()=>{
+    if(!document.body.contains(el)){clearInterval(carTimer);return}
+    if(hover||Date.now()<hold||busy)return;
+    const next=el.scrollLeft>=maxS()-2?0:el.scrollLeft+step();
+    el.scrollTo({left:next,behavior:'smooth'});
+  },3500);
+}
+function dragScroll(el){
+  if(!el)return;let x0=0,s0=0,down=false,moved=false;
+  el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=false;x0=e.clientX;s0=el.scrollLeft});
+  el.addEventListener('pointermove',e=>{if(!down)return;const d=e.clientX-x0;if(Math.abs(d)>5){moved=true;el.classList.add('drag')}if(moved)el.scrollLeft=s0-d});
+  const up=()=>{if(!down)return;down=false;el.classList.remove('drag');if(moved){const w=el.querySelector('.card').offsetWidth+10;el.scrollTo({left:Math.round(el.scrollLeft/w)*w,behavior:'smooth'})}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);
+  el.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+}
+function bindInput(){
+  const q=$('q'),s=$('send');
+  q.addEventListener('input',()=>s.classList.toggle('on',q.value.trim().length>0));
+  q.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  s.addEventListener('click',go);
+  function go(){const v=q.value.trim();if(v&&!busy)ask(v)}
+}
+function match(t){const n=t.toLowerCase();for(const[k,r]of RULES)if(r.test(n))return k;return null}
+function cite(h,src){return h.replace(/\[(\d)\]/g,(m,n)=>`<button class="cit" data-s="${src[n-1]}" data-n="${n}">${n}</button>`)}
+function ask(text,key){
+  later(()=>{body.scrollLeft=0;scr.scrollLeft=0},0);
+  if(busy)return;busy=true;
+  if(!body.querySelector('.chat')){
+    hd.innerHTML=`<button class="ic" id="bk" aria-label="Volver">${I.back}</button><span class="t"></span><button class="ic" aria-label="Compartir">${I.share}</button><span class="pill">${I.globe}ES</span><button class="ic" id="mn" aria-label="Historial">${I.menu}</button>`;
+    $('mn').onclick=openHist;
+    hd.querySelector('.t').textContent=text;$('bk').onclick=home;
+    body.innerHTML='<div class="chat" id="chat"></div>';nav.style.display='none';
+    foot.innerHTML=`<div class="foot"><span class="topic">${I.bubble}Spaces</span>${inputBox('Haz una pregunta de seguimiento...')}<p class="disc">Respuesta generada con IA. Revisa las fuentes citadas y, ante cualquier duda, consulta con tu supervisora.</p></div>`;
+    bindInput();
+  }
+  const chat=$('chat'),me=document.createElement('div');me.className='me';me.textContent=text;chat.appendChild(me);
+  const k=key||match(text);
+  const hid=(k&&A[k].q===text)?k:text;
+  if(chat.children.length===1&&!HIST.some(([,l])=>l.includes(hid)))HIST[0][1].unshift(hid);
+  const b=document.createElement('div');b.className='bot';b.innerHTML=`<span class="av">${I.bot}</span><div class="ans"><div class="think"><span class="dots"><i></i><i></i><i></i></span>Buscando en los protocolos…</div></div>`;
+  chat.appendChild(b);scrollEnd();
+  const ans=b.querySelector('.ans');
+  later(()=>{
+    if(!k){
+      ans.innerHTML='<p>No he encontrado esa información en los documentos de Spaces. En esta demo están cargados los protocolos de <b>Normas generales de limpieza</b> y <b>Limpieza del Bloque A</b>. Prueba con alguna de estas:</p>';
+      const sg=document.createElement('div');sg.className='sug';
+      sg.innerHTML=['joyas','orden','quirofano','producto'].map(x=>`<button data-k="${x}">${A[x].q}</button>`).join('');
+      ans.appendChild(sg);busy=false;scrollEnd();return;
+    }
+    const a=A[k];ans.innerHTML='';
+    const tmp=document.createElement('div');tmp.innerHTML=cite(a.h,a.src);
+    const blocks=[...tmp.children];let i=0;
+    const step=()=>{
+      if(i<blocks.length){const el=blocks[i++];el.style.animation='up .35s both';ans.appendChild(el);scrollEnd();later(step,380);return}
+      const sr=document.createElement('div');sr.className='src';
+      sr.innerHTML=`<h4>Fuentes</h4><div class="srcs">${a.src.map((s,j)=>`<button class="sc" data-s="${s}" data-n="${j+1}"><b>${j+1}</b>${S[s].t}</button>`).join('')}</div><div class="fb"><button aria-label="Copiar">${I.copy}</button><button aria-label="Útil" data-fb>${I.tu}</button><button aria-label="No útil" data-fb>${I.td}</button></div>`;
+      ans.appendChild(sr);busy=false;scrollEnd();
+    };
+    step();
+  },1300);
+}
+function scrollEnd(){requestAnimationFrame(()=>body.scrollTop=body.scrollHeight)}
+function openSrc(s,n){
+  const x=S[s];
+  sheet.innerHTML=`<div class="grab"></div><div class="sh"><b>${n}</b><span>Detalle de fuente</span><button class="ic" id="cx" aria-label="Cerrar">${I.x}</button></div><div class="meta"><strong>${x.d}</strong><span>Documento PDF · ${x.t}</span></div><div class="frag">${x.f.map(p=>`<p>${p}</p>`).join('')}</div><button class="orig" id="og">${I.doc}Abrir fuente original</button>`;
+  scr.classList.add('open');
+  $('cx').onclick=closeAll;$('og').onclick=()=>openDoc(s);
+  requestAnimationFrame(()=>{const m=sheet.querySelector('mark');if(m)m.scrollIntoView({block:'center'})});
+}
+function openDoc(s){
+  const x=S[s];
+  docEl.innerHTML=`<div class="dh"><button class="ic" id="dx" aria-label="Cerrar documento">${I.back}</button><span>${x.d}.pdf</span></div><div class="pg"><div class="ph"><div><b>${x.d.split(' · ')[1].toUpperCase()}</b></div><div>${x.code}<br>${x.page}</div></div><h5>${x.t}</h5>${x.f.map(p=>p.startsWith('•')?`<ul><li>${p.slice(1)}</li></ul>`:`<p>${p}</p>`).join('')}</div>`;
+  scr.classList.add('docOn');$('dx').onclick=()=>scr.classList.remove('docOn');
+  requestAnimationFrame(()=>{const m=docEl.querySelector('mark');if(m)m.scrollIntoView({block:'center'})});
+}
+function closeAll(){scr.classList.remove('open','docOn','drOn','pfOn');nav.querySelectorAll('span').forEach(s=>s.classList.toggle('on',s.dataset.nav==='home'))}
+const qOf=x=>A[x]?A[x].q:x;
+const sameQ=(x)=>Object.keys(A).find(k=>A[k].q===x);
+function openHist(){
+  const dr=$('drawer');
+  dr.innerHTML=`<div class="drh">${LOGO}<span>Consultas Spaces</span><button class="ic" id="hx" aria-label="Cerrar">${I.x}</button></div><button class="newc" id="nc">${I.plus}Nueva conversación</button><div class="hl">${HIST.map(([g,l])=>l.length?`<h6>${g}</h6>`+l.map(x=>`<button class="hi" data-h="${esc(x)}">${I.msg}<span>${esc(qOf(x))}</span><i>•••</i></button>`).join(''):'').join('')}</div><div class="me2"><span class="avL">${USER.i}</span><div><b>${USER.n}</b><small>${USER.e}</small></div><button class="ic" id="gr" aria-label="Perfil y ajustes">${I.gear}</button></div>`;
+  scr.classList.remove('pfOn');scr.classList.add('drOn');
+  $('hx').onclick=closeAll;$('nc').onclick=home;$('gr').onclick=openProf;
+  dr.querySelectorAll('.hi').forEach(b=>b.onclick=()=>{const x=b.dataset.h;const k=A[x]?x:sameQ(x);home();ask(k?A[k].q:x,k)});
+}
+function openProf(){
+  $('prof').innerHTML=`<div class="prh"><h3>Perfil y ajustes</h3><button class="ic" id="px" aria-label="Cerrar">${I.x}</button></div><div class="avB">${USER.i}</div><p class="pn">${USER.n}</p><p class="pe">${USER.e}</p><div class="pc"><h4>Datos personales</h4><label>Nombre completo</label><div class="fld">${USER.n}</div><label>Correo electrónico</label><div class="fld">${USER.e}</div></div><div class="pc"><h4>Preferencias</h4><div class="pref"><div><b>Idioma de la interfaz</b><small>Cambia el idioma de la aplicación</small></div><span>Español</span></div></div>`;
+  scr.classList.remove('drOn');scr.classList.add('pfOn');
+  nav.querySelectorAll('span').forEach(s=>s.classList.toggle('on',s.dataset.nav==='prof'));
+  $('px').onclick=closeAll;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+nav.addEventListener('click',e=>{const s=e.target.closest('[data-nav]');if(!s)return;const v=s.dataset.nav;if(v==='hist')openHist();else if(v==='prof')openProf();else home()});
+$('shade').onclick=closeAll;
+scr.addEventListener('click',e=>{
+  const c=e.target.closest('.card,.sug button');if(c&&!busy){ask(A[c.dataset.k].q,c.dataset.k);return}
+  const s=e.target.closest('.cit,.sc');if(s){openSrc(s.dataset.s,s.dataset.n);return}
+  const f=e.target.closest('[data-fb]');if(f){f.parentNode.querySelectorAll('[data-fb]').forEach(z=>z.classList.remove('on'));f.classList.add('on')}
+});
+$('reset').onclick=()=>{scr.classList.remove('webOn');home();$('sp').scrollTop=0};
+$('goAg').onclick=()=>{home();scr.classList.add('webOn')};
+$('wbk').onclick=()=>{closeAll();scr.classList.remove('webOn')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+const box=$('box'),phone=$('phone');
+const fit=()=>{const h=innerHeight-32,w=innerWidth-32;const k=Math.min(h/820,w/400,1.15);phone.style.transform=`scale(${k})`;box.style.width=400*k+'px';box.style.height=820*k+'px'};
+const ro=new ResizeObserver(fit);ro.observe(document.documentElement);fit();
+home();
+}
+</script>
+</body>
+</html>
